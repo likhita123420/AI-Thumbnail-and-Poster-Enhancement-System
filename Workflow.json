@@ -1,0 +1,499 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97202e27-51ee-472d-9fdc-16bd37c51b2b",
+              "name": "youtube_url",
+              "value": "={{ $json.body.input }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1072,
+        -384
+      ],
+      "id": "f0f632ca-9fbe-4775-8324-6451cba3b516",
+      "name": "video_id"
+    },
+    {
+      "parameters": {
+        "jsCode": "const url = $input.first().json.body.youtube_url\n\nlet videoId = null;\n\nconst patterns = [\n  /v=([0-9A-Za-z_-]{11})/,\n  /youtu\\.be\\/([0-9A-Za-z_-]{11})/,\n  /live\\/([0-9A-Za-z_-]{11})/,\n  /shorts\\/([0-9A-Za-z_-]{11})/\n];\n\nfor (const pattern of patterns) {\n\n  const match = url.match(pattern);\n\n  if (match) {\n    videoId = match[1];\n    break;\n  }\n}\n\nreturn [\n  {\n    json: {\n      youtube_url: url,\n      video_id: videoId\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -864,
+        -384
+      ],
+      "id": "8c2246c3-751b-441c-8fc6-586b1ed8b6fa",
+      "name": "video_exatraction_code"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a763e69e-5b76-475a-be54-bb182c3858b1",
+              "name": "thumbnail_url",
+              "value": "=https://img.youtube.com/vi/{{$json.video_id}}/maxresdefault.jpg",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -656,
+        -384
+      ],
+      "id": "66b1f074-9452-4583-abac-e723ed47a6a7",
+      "name": "thumbnail_url"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.video_id }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyBGWVKIAvmdNDpgXkXehF74IQFkzoUyYOc"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -800,
+        -128
+      ],
+      "id": "a5a404a5-216d-4635-be93-a1da9ab4670a",
+      "name": "metadata_extraction"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.thumbnail_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -448,
+        -384
+      ],
+      "id": "2fa9aab9-0eac-4e15-a681-3fc569630c3e",
+      "name": "thumbnail_download"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -304,
+        -96
+      ],
+      "id": "7c8776b9-422c-4f59-8de3-3c31f48c8b48",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        160
+      ],
+      "id": "7e769f21-ca2b-4f53-a577-f4b0160b8ddc",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gi2UA7rzE0Af1Z86",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acea5539-bb87-457f-a8fc-11731d76065e",
+              "name": "title",
+              "value": "={{ $json.items[0].snippet.title }}",
+              "type": "string"
+            },
+            {
+              "id": "140aed3f-7c74-4067-8499-f6f4cfc79adb",
+              "name": "channel",
+              "value": "={{ $json.items[0].snippet.channelTitle }}",
+              "type": "string"
+            },
+            {
+              "id": "0d622495-3a8a-471f-92cd-41f662c60207",
+              "name": "description",
+              "value": "={{ $json.items[0].snippet.description }}",
+              "type": "string"
+            },
+            {
+              "id": "2a3d80d9-0de9-48a6-b80c-f55cea1499dd",
+              "name": "thumbnail",
+              "value": "={{$json.items[0].snippet.thumbnails.maxres.url}}",
+              "type": "string"
+            },
+            {
+              "id": "76234bc5-3fe2-4783-85c1-951d2ea1df69",
+              "name": "language",
+              "value": "={{ $json.items[0].snippet.defaultAudioLanguage }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -592,
+        -128
+      ],
+      "id": "6907b475-2f03-4118-9034-5a76fe8ce50d",
+      "name": "clean_structured_metadata"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this YouTube thumbnail and metadata.\n\nThumbnail URL:\n{{$json.secure_url}}\n\nVideo Title:\n{{$json.title}}\n\nChannel:\n{{$json.channel}}\n\nDescription:\n{{$json.description}}\n\nTasks:\n1. Identify target audience\n2. Analyze emotional tone\n3. Detect CTR weaknesses\n4. Suggest thumbnail improvement ideas\n5. Generate top 5 short high-CTR hook lines\n\n\nHooks should:\n- be under 6 words\n- emotionally engaging\n- readable on thumbnails\n- suitable for YouTube CTR optimization\n\nReturn ONLY valid JSON.\n\nFormat:\n\n{\n  \"audience\":\"\",\n  \"emotion\":\"\",\n  \"style\":\"\",\n  \"ctr_weakness\":\"\",\n  \"improvement_suggestions\":\"\",\n  \"hooks\":[]\n}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Analyze this YouTube thumbnail and metadata.  Return ONLY valid JSON.  Required JSON format:  {   \"audience\": \"\",   \"emotion\": \"\",   \"pose\": \"\",   \"lighting\": \"\",   \"style\": \"\",   \"ctr_strategy\": \"\",   \"identity_preservation\": \"\" }  Important: - Return ONLY JSON - No markdown - No explanation - No extra text"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -144,
+        -80
+      ],
+      "id": "8444bbbf-2b13-4f5d-a902-e8a8db70bda6",
+      "name": "understand topic"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = JSON.parse($json.text);\n\n\n// -----------------------------------\n// GET FIELDS\n// -----------------------------------\n\nconst audience = parsed.audience || \"\";\nconst emotion = parsed.emotion || \"\";\nconst style = parsed.style || \"\";\nconst weakness = parsed.ctr_weakness || \"\";\nconst suggestions = parsed.improvement_suggestions || \"\";\nconst hooks = parsed.hooks || [];\n\n\n// -----------------------------------\n// BEST HOOK SELECTION\n// -----------------------------------\n\nconst bestHook =\n  hooks.sort((a, b) => b.length - a.length)[0] || \"\";\n\n// -----------------------------------\n// SAFE ENHANCEMENT PROMPT\n// -----------------------------------\n\nconst finalPrompt = `\nPreserve exact faces.\nremove the text on the image\n\nimprove:\n- sharpness\n- contrast\n- lighting\n- readability\n- professional quality\n`;\n\n\n// -----------------------------------\n// FINAL OUTPUT\n// -----------------------------------\n\nreturn [\n  {\n    json: {\n      audience,\n      emotion,\n      style,\n      weakness,\n      suggestions,\n      hooks,\n      best_hook: bestHook,\n      final_prompt: finalPrompt\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -96
+      ],
+      "id": "2cdda243-4828-4788-b57c-fd8589998e3f",
+      "name": "structured json parser"
+    },
+    {
+      "parameters": {
+        "operation": "uploadFile",
+        "additionalFieldsFile": {}
+      },
+      "type": "n8n-nodes-cloudinary.cloudinary",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -384
+      ],
+      "id": "92912d4f-5e0e-463b-8788-f0e3f03d6e49",
+      "name": "Cloudinary",
+      "credentials": {
+        "cloudinaryApi": {
+          "id": "dlXNOAKgDdOcvvtS",
+          "name": "Cloudinary account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b77cd86c-bb53-45f5-845e-f422c6f28965",
+              "name": "best_hook",
+              "value": "={{ $json.best_hook }}",
+              "type": "string"
+            },
+            {
+              "id": "e7cdd4c4-9fc1-4a89-aaac-a172c1223f86",
+              "name": "original_image",
+              "value": "={{$node[\"Cloudinary\"].json[\"secure_url\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        -112
+      ],
+      "id": "47ab561c-52f1-4083-8164-655840abf88a",
+      "name": "best hook nd image"
+    },
+    {
+      "parameters": {
+        "jsCode": "const imageUrl = $input.first().json.original_image;\n\nconst hook = encodeURIComponent(\n  ($input.first().json.best_hook || \"\").replace(/'/g, \"\")\n);\n\n\n// -----------------------------------\n// PROFESSIONAL NEWS THUMBNAIL\n// -----------------------------------\n\nconst transformation =\n\n  // IMAGE ENHANCEMENT\n  \"q_auto:best,\" +\n  \"e_improve,\" +\n  \"e_sharpen:120,\" +\n  \"e_contrast:40,\" +\n  \"e_saturation:20,\" +\n  \"w_1280/\" +\n\n  // FULL TOP RED BANNER + LARGE TEXT\n  \"l_text:Arisal_85_bold:\" + hook + \",\" +\n  \"co_white,\" +\n  \"b_rgb:cc0000,\" +\n\n  // BANNER SIZE\n  \"c_fit,\" +\n  \"w_1280,\" +\n  \"h_220,\" +\n\n  // POSITION\n  \"g_south,\" +\n  \"y_0,\" +\n\n  // APPLY\n  \"fl_layer_apply\";\n\n\n// -----------------------------------\n// FINAL URL\n// -----------------------------------\n\nconst finalThumbnail = imageUrl.replace(\n  \"/upload/\",\n  \"/upload/\" + transformation + \"/\"\n);\n\n\n// -----------------------------------\n// OUTPUT\n// -----------------------------------\n\nreturn [\n  {\n    json: {\n      final_thumbnail: finalThumbnail,\n      hook_used: $input.first().json.best_hook\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -96
+      ],
+      "id": "69c3202e-89a3-41e1-94b4-699d0d7f9005",
+      "name": "AI Thumbnail Finalizer"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "thumbnail generator",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1344,
+        -304
+      ],
+      "id": "7190de31-373d-49ac-8fe0-e22b3c61fa38",
+      "name": "Webhook",
+      "webhookId": "cc427ec4-e793-4afe-8391-3678a941b989"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"final_thumbnail\": \"{{$json.final_thumbnail}}\",\n  \"hook_used\": \"{{$json.hook_used}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        -80
+      ],
+      "id": "5a27edc0-f25c-4676-b4d7-6ef260370aba",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "video_id": {
+      "main": [
+        [
+          {
+            "node": "video_exatraction_code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "video_exatraction_code": {
+      "main": [
+        [
+          {
+            "node": "thumbnail_url",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "metadata_extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "thumbnail_url": {
+      "main": [
+        [
+          {
+            "node": "thumbnail_download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "metadata_extraction": {
+      "main": [
+        [
+          {
+            "node": "clean_structured_metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "thumbnail_download": {
+      "main": [
+        [
+          {
+            "node": "Cloudinary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "understand topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "understand topic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clean_structured_metadata": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "understand topic": {
+      "main": [
+        [
+          {
+            "node": "structured json parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "structured json parser": {
+      "main": [
+        [
+          {
+            "node": "best hook nd image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cloudinary": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "best hook nd image": {
+      "main": [
+        [
+          {
+            "node": "AI Thumbnail Finalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "video_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Thumbnail Finalizer": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b5dcf742-5847-4e7a-a380-b3a40b1af5ce",
+  "meta": {
+    "instanceId": "64962a519a84ee9f10356acde8d66360c80eb130462eb02ebb5c154f197a2a36"
+  },
+  "id": "vW1NavgMPFaER8l6",
+  "tags": []
+}
